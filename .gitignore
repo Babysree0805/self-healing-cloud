@@ -18,11 +18,18 @@ package-lock.json
 **/env/
 **/.pytest_cache/
 
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
 # Databases & local logs
 *.sqlite3
 *.db
 *.log
 backend/app/cloud_platform.db
+htmlcov/
+.coverage
 
 # OS & Editor files
 .DS_Store

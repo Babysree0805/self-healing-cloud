@@ -15,9 +15,9 @@ import {
 export const KnowledgeBasePage = () => {
   const [entries, setEntries] = useState([]);
   const [stats, setStats] = useState({
-    total_playbooks: 4,
-    avg_success_rate: 98.6,
-    total_automated_actions_applied: 40,
+    total_playbooks: 0,
+    avg_success_rate: 0,
+    total_automated_actions_applied: 0,
   });
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);

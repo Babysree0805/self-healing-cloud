@@ -1,174 +1,152 @@
 import React, { useState } from 'react';
 import { useTelemetry } from '../context/TelemetryContext';
+import { k8sApi } from '../services/api';
 import { HealthBadge } from '../components/HealthBadge';
 import { LogsModal } from '../components/LogsModal';
-import { agentsApi } from '../services/api';
-import {
-  Server,
-  Terminal,
-  Activity,
-  Cpu,
-  Database,
-  Clock,
-  RotateCcw,
-  Zap,
-  Play,
-  CheckCircle2,
-} from 'lucide-react';
+import { Server, Cpu, HardDrive, RefreshCw, Terminal, AlertTriangle, RotateCcw } from 'lucide-react';
 
 export const MicroservicesPage = () => {
-  const { services, refreshData } = useTelemetry();
-  const [selectedLogsService, setSelectedLogsService] = useState(null);
-  const [triggeringService, setTriggeringService] = useState(null);
-  const [triggerSuccess, setTriggerSuccess] = useState('');
+  const { services, nodes, pods, refreshData } = useTelemetry();
+  const [selectedServiceLogs, setSelectedServiceLogs] = useState(null);
+  const [nodeActionMsg, setNodeActionMsg] = useState('');
 
-  const handleManualHeal = async (serviceName) => {
-    setTriggeringService(serviceName);
+  const handleNodeAction = async (nodeName, action) => {
     try {
-      await agentsApi.triggerManualHeal(serviceName);
-      setTriggerSuccess(`Autonomous SRE self-healing triggered for ${serviceName}!`);
-      setTimeout(() => setTriggerSuccess(''), 4000);
+      setNodeActionMsg('');
+      if (action === 'fail') await k8sApi.failNode(nodeName);
+      else if (action === 'drain') await k8sApi.drainNode(nodeName);
+      else await k8sApi.restoreNode(nodeName);
+      setNodeActionMsg(`Node '${nodeName}' ${action} executed.`);
       refreshData();
     } catch (e) {
-      console.error(e);
-    } finally {
-      setTriggeringService(null);
+      setNodeActionMsg(e.response?.data?.detail || e.message);
     }
   };
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <Server className="w-5 h-5 text-blue-400" />
-            <span>Microservice Fleet Observability</span>
+            <Server className="w-5 h-5 text-emerald-400" />
+            <span>Multi-Node Cluster & Microservices</span>
           </h1>
           <p className="text-xs text-slate-400 font-mono mt-0.5">
-            Real-time telemetry, resource utilization, and pod lifecycle for all ride-hailing services
+            Worker node health, pod placement across AZs, and container log inspection
           </p>
         </div>
+        <button
+          onClick={refreshData}
+          className="px-3 py-1.5 rounded-lg bg-dark-card border border-dark-border text-xs font-mono text-slate-300 flex items-center gap-1.5"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>Refresh</span>
+        </button>
       </div>
 
-      {triggerSuccess && (
-        <div className="p-3 rounded-lg bg-emerald-950/70 border border-emerald-800 text-emerald-300 text-xs font-mono flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{triggerSuccess}</span>
+      {nodeActionMsg && (
+        <div className="p-3 rounded-lg bg-emerald-950/60 border border-emerald-700 text-xs font-mono text-emerald-300">
+          {nodeActionMsg}
         </div>
       )}
 
-      {/* Services Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        {services.map((srv) => {
-          const isCpuHigh = srv.cpu_usage >= 80;
-          const isMemHigh = srv.memory_usage >= 80;
-
+      {/* Multi-Node Panel */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {nodes.map((node) => {
+          const nodePods = pods.filter((p) => p.node === node.node_name);
           return (
-            <div
-              key={srv.service_name}
-              className="glass-panel rounded-xl border border-dark-border p-5 flex flex-col justify-between space-y-4 hover:border-slate-700 transition-all group"
-            >
-              {/* Header Info */}
-              <div>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors">
-                      {srv.display_name}
-                    </h3>
-                    <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                      {srv.service_name} • Port {srv.port}
-                    </div>
-                  </div>
-                  <HealthBadge status={srv.status} size="small" />
+            <div key={node.node_name} className="glass-panel p-4 rounded-xl border border-dark-border space-y-3 font-mono text-xs">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-bold text-white text-sm">{node.node_name}</div>
+                  <div className="text-[10px] text-slate-400">Zone: {node.zone} &bull; {node.cpu_capacity_cores} vCPU / {node.memory_capacity_gb}Gi</div>
                 </div>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${node.status === 'Ready' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-rose-950 text-rose-400 border border-rose-800'}`}>
+                  {node.status}
+                </span>
+              </div>
 
-                {/* Metrics Breakdown */}
-                <div className="mt-4 space-y-3 font-mono text-xs">
-                  {/* CPU Usage Bar */}
-                  <div>
-                    <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-slate-400 flex items-center gap-1">
-                        <Cpu className="w-3 h-3 text-blue-400" /> CPU Load
-                      </span>
-                      <span className={`font-bold ${isCpuHigh ? 'text-rose-400' : 'text-slate-200'}`}>
-                        {srv.cpu_usage.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-dark-bg overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          isCpuHigh ? 'bg-rose-500' : 'bg-blue-500'
-                        }`}
-                        style={{ width: `${Math.min(100, srv.cpu_usage)}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Memory Usage Bar */}
-                  <div>
-                    <div className="flex justify-between text-[11px] mb-1">
-                      <span className="text-slate-400 flex items-center gap-1">
-                        <Database className="w-3 h-3 text-indigo-400" /> Memory Heap
-                      </span>
-                      <span className={`font-bold ${isMemHigh ? 'text-rose-400' : 'text-slate-200'}`}>
-                        {srv.memory_usage.toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="w-full h-1.5 rounded-full bg-dark-bg overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-all ${
-                          isMemHigh ? 'bg-rose-500' : 'bg-indigo-500'
-                        }`}
-                        style={{ width: `${Math.min(100, srv.memory_usage)}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Stats Grid */}
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dark-border text-[10px]">
-                    <div className="p-2 rounded bg-dark-bg border border-dark-border">
-                      <div className="text-slate-500">P95 Latency</div>
-                      <div className="font-bold text-slate-200 mt-0.5">{srv.latency_ms.toFixed(1)}ms</div>
-                    </div>
-                    <div className="p-2 rounded bg-dark-bg border border-dark-border">
-                      <div className="text-slate-500">Restarts</div>
-                      <div className="font-bold text-slate-200 mt-0.5">{srv.restart_count}</div>
-                    </div>
-                  </div>
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="p-2 rounded bg-dark-bg border border-dark-border">
+                  <div className="text-slate-500 flex items-center gap-1"><Cpu className="w-3 h-3" /> CPU</div>
+                  <div className="text-slate-200 font-bold mt-0.5">{node.cpu_usage_pct}%</div>
+                </div>
+                <div className="p-2 rounded bg-dark-bg border border-dark-border">
+                  <div className="text-slate-500 flex items-center gap-1"><HardDrive className="w-3 h-3" /> Mem</div>
+                  <div className="text-slate-200 font-bold mt-0.5">{node.memory_usage_pct}%</div>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dark-border">
-                <button
-                  onClick={() => setSelectedLogsService(srv.service_name)}
-                  className="px-2.5 py-1.5 rounded-lg bg-dark-bg border border-dark-border hover:border-slate-600 text-slate-300 text-[11px] font-mono flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Terminal className="w-3 h-3 text-blue-400" />
-                  <span>Logs</span>
-                </button>
+              <div className="text-[10px] text-slate-400">
+                Pods ({nodePods.length}): {nodePods.map((p) => p.service_name).join(', ') || 'None'}
+              </div>
 
-                <button
-                  onClick={() => handleManualHeal(srv.service_name)}
-                  disabled={triggeringService === srv.service_name}
-                  className="px-2.5 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/40 hover:bg-blue-600 hover:text-white text-blue-300 text-[11px] font-mono flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  <Zap className="w-3 h-3" />
-                  <span>{triggeringService === srv.service_name ? 'Healing...' : 'Self-Heal'}</span>
-                </button>
+              <div className="flex gap-2 pt-1">
+                {node.status === 'Ready' ? (
+                  <>
+                    <button
+                      onClick={() => handleNodeAction(node.node_name, 'fail')}
+                      className="flex-1 py-1.5 rounded bg-rose-950/60 hover:bg-rose-900/60 border border-rose-800 text-rose-300 text-[10px] font-semibold flex items-center justify-center gap-1"
+                    >
+                      <AlertTriangle className="w-3 h-3" /> Fail Node
+                    </button>
+                    <button
+                      onClick={() => handleNodeAction(node.node_name, 'drain')}
+                      className="flex-1 py-1.5 rounded bg-amber-950/60 hover:bg-amber-900/60 border border-amber-800 text-amber-300 text-[10px] font-semibold"
+                    >
+                      Drain Pods
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => handleNodeAction(node.node_name, 'restore')}
+                    className="w-full py-1.5 rounded bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-800 text-emerald-300 text-[10px] font-semibold flex items-center justify-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Restore Node
+                  </button>
+                )}
               </div>
             </div>
           );
         })}
       </div>
 
-      {/* Logs Inspection Modal */}
-      {selectedLogsService && (
-        <LogsModal
-          serviceName={selectedLogsService}
-          onClose={() => setSelectedLogsService(null)}
-        />
+      {/* Microservices Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {services.map((srv) => (
+          <div key={srv.service_name} className="glass-panel p-4 rounded-xl border border-dark-border space-y-3 font-mono text-xs">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="font-bold text-white text-sm">{srv.service_name}</div>
+                <div className="text-[10px] text-slate-400">:{srv.port} &bull; Replicas: {srv.active_replicas}</div>
+              </div>
+              <HealthBadge status={srv.status} size="small" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="p-2 rounded bg-dark-bg border border-dark-border">
+                <div className="text-slate-500">CPU / Mem</div>
+                <div className="text-slate-200 font-bold">{srv.cpu_usage.toFixed(1)}% / {srv.memory_usage.toFixed(1)}%</div>
+              </div>
+              <div className="p-2 rounded bg-dark-bg border border-dark-border">
+                <div className="text-slate-500">Latency / Err</div>
+                <div className="text-slate-200 font-bold">{srv.latency_ms.toFixed(0)}ms / {srv.error_rate.toFixed(1)}%</div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setSelectedServiceLogs(srv.service_name)}
+              className="w-full py-1.5 rounded bg-dark-bg hover:bg-dark-hover border border-dark-border text-slate-300 text-[11px] flex items-center justify-center gap-1.5"
+            >
+              <Terminal className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Inspect Container Logs</span>
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {selectedServiceLogs && (
+        <LogsModal serviceName={selectedServiceLogs} onClose={() => setSelectedServiceLogs(null)} />
       )}
     </div>
   );

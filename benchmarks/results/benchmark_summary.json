@@ -1,0 +1,154 @@
+{
+  "generated_at": "2026-12-10T16:19:04.874915+00:00",
+  "seed": 42,
+  "trials_per_cell": 10,
+  "total_trials": 320,
+  "summary_by_arm": [
+    {
+      "arm": "Native Kubernetes",
+      "trials": 80,
+      "mean_mttr_s": 49.389,
+      "median_mttr_s": 60.0,
+      "p95_mttr_s": 60.0,
+      "p99_mttr_s": 60.0,
+      "mean_precision": 0.875,
+      "mean_recall": 0.75,
+      "mean_f1": 0.7917,
+      "recovery_success_rate_pct": 37.5,
+      "incorrect_remediation_rate_pct": 62.5,
+      "policy_violation_rate_pct": 0.0,
+      "human_escalation_rate_pct": 0.0,
+      "avg_tokens": 0,
+      "avg_cost_usd": 0.0,
+      "mean_wall_latency_ms": 1.025
+    },
+    {
+      "arm": "Heuristic Automation",
+      "trials": 80,
+      "mean_mttr_s": 19.898,
+      "median_mttr_s": 19.39,
+      "p95_mttr_s": 35.0,
+      "p99_mttr_s": 35.0,
+      "mean_precision": 0.875,
+      "mean_recall": 0.75,
+      "mean_f1": 0.7917,
+      "recovery_success_rate_pct": 42.5,
+      "incorrect_remediation_rate_pct": 57.5,
+      "policy_violation_rate_pct": 25.0,
+      "human_escalation_rate_pct": 0.0,
+      "avg_tokens": 0,
+      "avg_cost_usd": 0.0,
+      "mean_wall_latency_ms": 3.529
+    },
+    {
+      "arm": "HealOps 1.0",
+      "trials": 80,
+      "mean_mttr_s": 11.46,
+      "median_mttr_s": 8.264,
+      "p95_mttr_s": 26.102,
+      "p99_mttr_s": 27.976,
+      "mean_precision": 0.9313,
+      "mean_recall": 0.8625,
+      "mean_f1": 0.8667,
+      "recovery_success_rate_pct": 73.75,
+      "incorrect_remediation_rate_pct": 26.25,
+      "policy_violation_rate_pct": 25.0,
+      "human_escalation_rate_pct": 12.5,
+      "avg_tokens": 438.89,
+      "avg_cost_usd": 0.00021,
+      "mean_wall_latency_ms": 22.177
+    },
+    {
+      "arm": "HealOps 2.0",
+      "trials": 80,
+      "mean_mttr_s": 0.503,
+      "median_mttr_s": 0.5,
+      "p95_mttr_s": 0.5,
+      "p99_mttr_s": 0.592,
+      "mean_precision": 1.0,
+      "mean_recall": 1.0,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "incorrect_remediation_rate_pct": 0.0,
+      "policy_violation_rate_pct": 0.0,
+      "human_escalation_rate_pct": 12.5,
+      "avg_tokens": 509.75,
+      "avg_cost_usd": 0.0,
+      "mean_wall_latency_ms": 401.453
+    }
+  ],
+  "healops_v2_by_scenario": [
+    {
+      "scenario": "pod_crash",
+      "mean_mttr_s": 0.509,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 436.774,
+      "avg_tokens": 497.4
+    },
+    {
+      "scenario": "memory_leak",
+      "mean_mttr_s": 0.5,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 418.689,
+      "avg_tokens": 495
+    },
+    {
+      "scenario": "network_partition",
+      "mean_mttr_s": 0.5,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 379.378,
+      "avg_tokens": 513
+    },
+    {
+      "scenario": "db_deadlock",
+      "mean_mttr_s": 0.5,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 371.723,
+      "avg_tokens": 508
+    },
+    {
+      "scenario": "cpu_spike",
+      "mean_mttr_s": 0.5,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 399.147,
+      "avg_tokens": 512
+    },
+    {
+      "scenario": "cascading_failure",
+      "mean_mttr_s": 0.51,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 396.887,
+      "avg_tokens": 499.6
+    },
+    {
+      "scenario": "simultaneous_faults",
+      "mean_mttr_s": 0.5,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 0.0,
+      "mean_wall_latency_ms": 369.126,
+      "avg_tokens": 512
+    },
+    {
+      "scenario": "node_failure",
+      "mean_mttr_s": 0.502,
+      "mean_f1": 1.0,
+      "recovery_success_rate_pct": 100.0,
+      "human_escalation_rate_pct": 100.0,
+      "mean_wall_latency_ms": 439.904,
+      "avg_tokens": 541
+    }
+  ]
+}

@@ -4,17 +4,18 @@ import { authApi } from '../services/api';
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState({
-    user_id: 'usr-sre-lead',
-    username: 'sre_lead',
-    email: 'sre_lead@cloudplatform.internal',
-    role: 'sre_engineer',
-  });
-  const [isAuthenticated, setIsAuthenticated] = useState(true);
+  const [user, setUser] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [initializing, setInitializing] = useState(true);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
+      const token = localStorage.getItem('sre_token');
+      if (!token) {
+        setInitializing(false);
+        return;
+      }
       try {
         const u = await authApi.getCurrentUser();
         if (u) {
@@ -22,7 +23,11 @@ export const AuthProvider = ({ children }) => {
           setIsAuthenticated(true);
         }
       } catch (err) {
-        console.warn('Using default demo authenticated session');
+        localStorage.removeItem('sre_token');
+        setUser(null);
+        setIsAuthenticated(false);
+      } finally {
+        setInitializing(false);
       }
     };
     checkAuth();
@@ -53,7 +58,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, logout, loading }}>
+    <AuthContext.Provider value={{ user, isAuthenticated, initializing, login, logout, loading }}>
       {children}
     </AuthContext.Provider>
   );

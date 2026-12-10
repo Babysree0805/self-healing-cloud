@@ -1,0 +1,5 @@
+arm,trials,mean_mttr_s,median_mttr_s,p95_mttr_s,p99_mttr_s,mean_precision,mean_recall,mean_f1,recovery_success_rate_pct,incorrect_remediation_rate_pct,policy_violation_rate_pct,human_escalation_rate_pct,avg_tokens,avg_cost_usd,mean_wall_latency_ms
+Native Kubernetes,80,49.389,60.0,60.0,60.0,0.875,0.75,0.7917,37.5,62.5,0.0,0.0,0,0.0,1.025
+Heuristic Automation,80,19.898,19.39,35.0,35.0,0.875,0.75,0.7917,42.5,57.5,25.0,0.0,0,0.0,3.529
+HealOps 1.0,80,11.46,8.264,26.102,27.976,0.9313,0.8625,0.8667,73.75,26.25,25.0,12.5,438.89,0.00021,22.177
+HealOps 2.0,80,0.503,0.5,0.5,0.592,1.0,1.0,1.0,100.0,0.0,0.0,12.5,509.75,0.0,401.453

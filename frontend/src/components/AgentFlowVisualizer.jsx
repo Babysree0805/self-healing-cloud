@@ -1,128 +1,105 @@
 import React from 'react';
 import {
   Activity,
-  AlertCircle,
   Search,
   Cpu,
   Terminal,
   CheckCircle2,
-  Database,
-  ArrowRight,
+  AlertOctagon,
 } from 'lucide-react';
 
-export const AgentFlowVisualizer = ({ activeAgent = 'Monitoring Agent', recentEvents = [] }) => {
+export const AgentFlowVisualizer = ({ recentEvents = [] }) => {
   const nodes = [
     {
-      id: 'monitoring',
-      name: 'Monitoring Agent',
+      id: 'observer',
+      name: 'ObserverAgent',
       icon: Activity,
-      desc: 'Prometheus & Log Ingestion',
-      color: 'blue',
+      desc: 'EWMA Z-Score & Probes',
     },
     {
-      id: 'anomaly',
-      name: 'Anomaly Agent',
-      icon: AlertCircle,
-      desc: 'Z-Score & Pattern Match',
-      color: 'amber',
-    },
-    {
-      id: 'rca',
-      name: 'Root Cause Agent',
+      id: 'diagnostic',
+      name: 'DiagnosticAgent',
       icon: Search,
-      desc: 'Dependency & Trace Graph',
-      color: 'purple',
+      desc: 'Causal Graph, Logs & OTel',
     },
     {
       id: 'planner',
-      name: 'Recovery Planner',
+      name: 'PlannerAgent',
       icon: Cpu,
-      desc: 'Strategy & K8s Command Gen',
-      color: 'cyan',
+      desc: 'Risk, Blast Radius & Policy',
     },
     {
-      id: 'execution',
-      name: 'Execution Agent',
+      id: 'action',
+      name: 'ActionAgent',
       icon: Terminal,
-      desc: 'kubectl Action Controller',
-      color: 'emerald',
+      desc: 'Dry-Run & Idempotent K8s',
     },
     {
-      id: 'validation',
-      name: 'Validation Agent',
+      id: 'validator',
+      name: 'ValidatorAgent',
       icon: CheckCircle2,
-      desc: 'Health Probe & SLA Check',
-      color: 'emerald',
+      desc: 'Convergence Verification',
     },
     {
-      id: 'kb',
-      name: 'Knowledge Base',
-      icon: Database,
-      desc: 'Playbook Memory & Stats',
-      color: 'indigo',
+      id: 'escalation',
+      name: 'EscalationAgent',
+      icon: AlertOctagon,
+      desc: 'HITL, Rollback & Paging',
     },
   ];
 
-  // Find latest active agent from recent events if available
-  const currentActiveName = recentEvents.length > 0 ? recentEvents[0].agent_name : activeAgent;
+  const currentActiveName = recentEvents.length > 0 ? recentEvents[0].agent_name : 'ObserverAgent';
 
   return (
     <div className="glass-panel p-5 rounded-xl border border-dark-border space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <span>LangGraph Multi-Agent Orchestration Flow</span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-950 text-blue-400 border border-blue-800">
-              COMPILED STATE GRAPH
+            <span>LangGraph 6-Agent Checkpointed Workflow</span>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+              STATEFUL CHECKPOINTER
             </span>
           </h3>
           <p className="text-xs text-slate-400">
-            Autonomous self-healing lifecycle from telemetry breach to post-recovery validation
+            Monitoring &rarr; Anomaly &rarr; Causal RCA &rarr; Policy & Approval &rarr; Execution &rarr; Validation / Rollback / Escalation
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          <span>Active State Engine</span>
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span>6 Specialized Agents</span>
         </div>
       </div>
 
-      {/* Horizontal Flow Container */}
-      <div className="grid grid-cols-1 md:grid-cols-7 gap-2 items-center">
-        {nodes.map((node, idx) => {
+      <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5">
+        {nodes.map((node) => {
           const Icon = node.icon;
           const isActive = currentActiveName === node.name;
-
           return (
-            <React.Fragment key={node.id}>
+            <div
+              key={node.id}
+              className={`p-3 rounded-lg border transition-all flex flex-col items-center text-center relative ${
+                isActive
+                  ? 'bg-emerald-500/15 border-emerald-500 ring-1 ring-emerald-500/50 shadow-lg'
+                  : 'bg-dark-card/80 border-dark-border'
+              }`}
+            >
+              {isActive && (
+                <span className="absolute -top-2 px-1.5 py-0.5 rounded bg-emerald-500 text-[9px] font-mono font-bold text-black uppercase">
+                  ACTIVE
+                </span>
+              )}
               <div
-                className={`p-3 rounded-lg border transition-all flex flex-col items-center text-center relative ${
+                className={`w-8 h-8 rounded-lg flex items-center justify-center mb-1.5 ${
                   isActive
-                    ? 'bg-blue-600/20 border-blue-500 ring-2 ring-blue-500/40 shadow-lg shadow-blue-500/20 scale-105 z-10'
-                    : 'bg-dark-card/80 border-dark-border hover:border-slate-700'
+                    ? 'bg-emerald-500 text-black'
+                    : 'bg-dark-hover text-slate-400 border border-dark-border'
                 }`}
               >
-                {isActive && (
-                  <span className="absolute -top-2 px-1.5 py-0.5 rounded bg-blue-500 text-[9px] font-mono font-bold text-white uppercase tracking-wider animate-pulse">
-                    ACTIVE
-                  </span>
-                )}
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center mb-1.5 ${
-                    isActive
-                      ? 'bg-blue-500 text-white'
-                      : 'bg-dark-hover text-slate-400 border border-dark-border'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="text-[11px] font-semibold text-slate-200 line-clamp-1">
-                  {node.name}
-                </div>
-                <div className="text-[9px] font-mono text-slate-400 mt-0.5 line-clamp-1">
-                  {node.desc}
-                </div>
+                <Icon className="w-4 h-4" />
               </div>
-            </React.Fragment>
+              <div className="text-[11px] font-semibold text-slate-200">{node.name}</div>
+              <div className="text-[10px] text-slate-400 font-mono mt-0.5">{node.desc}</div>
+            </div>
           );
         })}
       </div>

@@ -5,16 +5,14 @@ import { IncidentModal } from '../components/IncidentModal';
 import {
   AlertOctagon,
   Clock,
-  CheckCircle2,
-  Filter,
   Search,
-  ArrowUpRight,
   ShieldCheck,
   Zap,
+  ArrowUpRight,
 } from 'lucide-react';
 
 export const IncidentsPage = () => {
-  const { incidents, refreshData } = useTelemetry();
+  const { incidents, incidentStats, loading } = useTelemetry();
   const [filter, setFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [selectedIncident, setSelectedIncident] = useState(null);
@@ -38,29 +36,27 @@ export const IncidentsPage = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2.5">
-            <AlertOctagon className="w-5 h-5 text-rose-400" />
-            <span>SRE Incident Management & RCA Timeline</span>
-          </h1>
-          <p className="text-xs text-slate-400 font-mono mt-0.5">
-            Autonomous failure detection, root cause isolation, and automated MTTR tracking
-          </p>
-        </div>
+      <div>
+        <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2.5">
+          <AlertOctagon className="w-5 h-5 text-rose-400" />
+          <span>Incident Management & Evidence Timeline</span>
+        </h1>
+        <p className="text-xs text-slate-400 font-mono mt-0.5">
+          Real incident database records, root-cause confidence, blast radius, and measured MTTR
+        </p>
       </div>
 
-      {/* Top SRE Stats Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="glass-panel p-4 rounded-xl border border-dark-border flex items-center gap-4">
           <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-mono text-slate-400">Autonomous Resolution Rate</div>
-            <div className="text-xl font-bold font-mono text-emerald-400">99.2%</div>
-            <div className="text-[10px] text-slate-500 font-mono">Zero Human Touch MTTR</div>
+            <div className="text-xs font-mono text-slate-400">Resolution Success Rate</div>
+            <div className="text-xl font-bold font-mono text-emerald-400">
+              {incidentStats ? `${incidentStats.autonomous_resolution_rate}%` : '--'}
+            </div>
+            <div className="text-[10px] text-slate-500 font-mono">Computed from DB incidents</div>
           </div>
         </div>
 
@@ -70,8 +66,10 @@ export const IncidentsPage = () => {
           </div>
           <div>
             <div className="text-xs font-mono text-slate-400">Mean Time to Recovery (MTTR)</div>
-            <div className="text-xl font-bold font-mono text-blue-400">8.4 seconds</div>
-            <div className="text-[10px] text-slate-500 font-mono">Automated K8s Remediation</div>
+            <div className="text-xl font-bold font-mono text-blue-400">
+              {incidentStats ? `${incidentStats.avg_mttr_seconds}s` : '--'}
+            </div>
+            <div className="text-[10px] text-slate-500 font-mono">Resolved Incident Average</div>
           </div>
         </div>
 
@@ -80,114 +78,98 @@ export const IncidentsPage = () => {
             <Zap className="w-6 h-6" />
           </div>
           <div>
-            <div className="text-xs font-mono text-slate-400">Total Lifecycle Incidents</div>
+            <div className="text-xs font-mono text-slate-400">Total Tracked Incidents</div>
             <div className="text-xl font-bold font-mono text-slate-200">
               {incidents.length} <span className="text-xs font-normal text-slate-400">({resolvedCount} Resolved)</span>
             </div>
-            <div className="text-[10px] text-slate-500 font-mono">
-              {activeCount} Active in Workflow
-            </div>
+            <div className="text-[10px] text-slate-500 font-mono">{activeCount} Open / Escalated</div>
           </div>
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 glass-panel p-3 rounded-xl border border-dark-border">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              placeholder="Search incidents or services..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-dark-bg border border-dark-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500 font-mono"
-            />
-          </div>
+        <div className="relative flex-1 w-full sm:max-w-xs">
+          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by ID, service, or fault..."
+            className="w-full bg-dark-bg border border-dark-border rounded-lg pl-9 pr-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-500"
+          />
         </div>
-
-        <div className="flex items-center gap-1.5 w-full sm:w-auto">
-          {['ALL', 'ACTIVE', 'RESOLVED'].map((tab) => (
+        <div className="flex items-center gap-2 font-mono text-xs">
+          {['ALL', 'OPEN', 'RESOLVED'].map((f) => (
             <button
-              key={tab}
-              onClick={() => setFilter(tab)}
-              className={`px-3 py-1 rounded-lg text-xs font-mono transition-all ${
-                filter === tab
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'bg-dark-bg text-slate-400 hover:text-slate-200'
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-lg border transition-colors ${
+                filter === f
+                  ? 'bg-emerald-600 text-white border-emerald-500'
+                  : 'bg-dark-bg text-slate-400 border-dark-border hover:text-white'
               }`}
             >
-              {tab}
+              {f}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Incidents Table */}
-      <div className="glass-panel rounded-xl border border-dark-border overflow-hidden">
-        <div className="overflow-x-auto">
+      {loading && incidents.length === 0 ? (
+        <div className="p-10 text-center font-mono text-xs text-slate-400">Loading incidents...</div>
+      ) : filteredIncidents.length === 0 ? (
+        <div className="glass-panel p-10 rounded-xl border border-dark-border text-center font-mono text-xs text-slate-400">
+          No incidents recorded matching current filter. Trigger a fault from Chaos Simulation Lab to inspect real-time RCA & recovery.
+        </div>
+      ) : (
+        <div className="glass-panel rounded-xl border border-dark-border overflow-x-auto">
           <table className="w-full text-left font-mono text-xs">
             <thead>
-              <tr className="border-b border-dark-border bg-dark-bg/60 text-slate-400 text-[10px] uppercase">
-                <th className="py-3 px-4">Incident ID</th>
-                <th className="py-3 px-4">Target Service</th>
-                <th className="py-3 px-4">Detected By</th>
-                <th className="py-3 px-4">Error Type</th>
-                <th className="py-3 px-4">Root Cause (RCA)</th>
-                <th className="py-3 px-4">Recovery Action</th>
-                <th className="py-3 px-4">MTTR</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Action</th>
+              <tr className="border-b border-dark-border text-slate-400 text-[10px] uppercase bg-dark-bg/50">
+                <th className="p-3">Incident ID</th>
+                <th className="p-3">Root / Alert Service</th>
+                <th className="p-3">Error Type</th>
+                <th className="p-3">Severity / Risk</th>
+                <th className="p-3">Status</th>
+                <th className="p-3">Action / Mode</th>
+                <th className="p-3">MTTR</th>
+                <th className="p-3 text-right">Evidence</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-dark-border">
-              {filteredIncidents.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-8 text-center text-slate-500 font-mono text-xs">
-                    No matching incidents found.
+              {filteredIncidents.map((inc) => (
+                <tr key={inc.incident_id} className="hover:bg-dark-hover/40">
+                  <td className="p-3 font-bold text-white">{inc.incident_id}</td>
+                  <td className="p-3 text-emerald-400">
+                    {inc.root_cause_service || inc.service_name}
+                    {inc.root_cause_service && inc.root_cause_service !== inc.service_name && (
+                      <span className="block text-[10px] text-slate-500">Alerted: {inc.service_name}</span>
+                    )}
+                  </td>
+                  <td className="p-3 text-amber-300">{inc.error_type}</td>
+                  <td className="p-3 text-slate-300">
+                    {inc.severity} / <span className="text-slate-400">{inc.risk_level}</span>
+                  </td>
+                  <td className="p-3"><HealthBadge status={inc.status} size="small" /></td>
+                  <td className="p-3 text-slate-300">
+                    {inc.recovery_action || 'PENDING'} <span className="text-[10px] text-slate-500">({inc.execution_mode})</span>
+                  </td>
+                  <td className="p-3 text-slate-200">{inc.mttr_seconds ? `${inc.mttr_seconds}s` : '--'}</td>
+                  <td className="p-3 text-right">
+                    <button
+                      onClick={() => setSelectedIncident(inc)}
+                      className="text-emerald-400 hover:underline inline-flex items-center gap-1"
+                    >
+                      Inspect <ArrowUpRight className="w-3 h-3" />
+                    </button>
                   </td>
                 </tr>
-              ) : (
-                filteredIncidents.map((inc) => (
-                  <tr
-                    key={inc.incident_id}
-                    className="hover:bg-dark-hover/50 transition-colors cursor-pointer"
-                    onClick={() => setSelectedIncident(inc)}
-                  >
-                    <td className="py-3 px-4 font-bold text-white">{inc.incident_id}</td>
-                    <td className="py-3 px-4 text-blue-400 font-semibold">{inc.service_name}</td>
-                    <td className="py-3 px-4 text-slate-300">{inc.detected_by}</td>
-                    <td className="py-3 px-4 text-amber-400 font-semibold">{inc.error_type}</td>
-                    <td className="py-3 px-4 text-slate-300 max-w-xs truncate" title={inc.root_cause}>
-                      {inc.root_cause || 'Autonomous analysis in progress...'}
-                    </td>
-                    <td className="py-3 px-4 text-emerald-400">
-                      {inc.recovery_action || 'Executing remediation...'}
-                    </td>
-                    <td className="py-3 px-4 text-slate-300">{inc.mttr_seconds || 8.4}s</td>
-                    <td className="py-3 px-4">
-                      <HealthBadge status={inc.status} size="small" />
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedIncident(inc);
-                        }}
-                        className="text-blue-400 hover:text-blue-300 text-[11px] flex items-center gap-1 ml-auto"
-                      >
-                        Inspect <ArrowUpRight className="w-3 h-3" />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
+              ))}
             </tbody>
           </table>
         </div>
-      </div>
+      )}
 
-      {/* Incident Modal */}
       {selectedIncident && (
         <IncidentModal incident={selectedIncident} onClose={() => setSelectedIncident(null)} />
       )}

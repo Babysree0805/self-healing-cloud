@@ -2,16 +2,19 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 
+
 # --- User & Auth Schemas ---
 class UserLogin(BaseModel):
     username: str
     password: str
 
+
 class UserCreate(BaseModel):
     username: str
     email: str
     password: str
-    role: Optional[str] = "sre_engineer"
+    role: Optional[str] = "viewer"
+
 
 class UserResponse(BaseModel):
     user_id: str
@@ -22,10 +25,12 @@ class UserResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserResponse
+
 
 # --- Service Schemas ---
 class ServiceBase(BaseModel):
@@ -45,11 +50,13 @@ class ServiceBase(BaseModel):
     pod_name: Optional[str] = ""
     version: Optional[str] = "v1.2.0"
 
+
 class ServiceResponse(ServiceBase):
     service_id: str
     last_updated: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
 
 class ServiceUpdate(BaseModel):
     status: Optional[str] = None
@@ -61,27 +68,44 @@ class ServiceUpdate(BaseModel):
     restart_count: Optional[int] = None
     active_replicas: Optional[int] = None
 
+
 # --- Incident Schemas ---
 class IncidentBase(BaseModel):
     service_name: str
     error_type: str
     severity: str = "HIGH"
-    detected_by: str = "Monitoring Agent"
+    detected_by: str = "ObserverAgent"
     root_cause: Optional[str] = None
     recovery_action: Optional[str] = None
     status: str = "DETECTED"
 
+
 class IncidentCreate(IncidentBase):
     pass
 
+
 class IncidentResponse(IncidentBase):
     incident_id: str
+    root_cause_service: Optional[str] = None
+    confidence_score: float = 0.0
+    execution_mode: str = "AUTONOMOUS"
+    risk_level: str = "LOW"
+    blast_radius: int = 1
+    approval_status: str = "AUTO_APPROVED"
+    approved_by: Optional[str] = None
+    rollback_status: str = "NONE"
+    escalated_reason: Optional[str] = None
+    retry_count: int = 0
+    trace_id: Optional[str] = None
+    evidence_json: Optional[str] = None
+    affected_services_json: Optional[str] = None
     mttr_seconds: float
     created_at: datetime
     resolved_at: Optional[datetime] = None
     timestamp: Optional[datetime] = None
 
     model_config = ConfigDict(from_attributes=True)
+
 
 # --- Agent Log Schemas ---
 class AgentLogBase(BaseModel):
@@ -92,11 +116,13 @@ class AgentLogBase(BaseModel):
     result: str
     metadata_json: Optional[str] = None
 
+
 class AgentLogResponse(AgentLogBase):
     log_id: str
     timestamp: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
 
 # --- Knowledge Base Schemas ---
 class KnowledgeBaseEntry(BaseModel):
@@ -113,12 +139,15 @@ class KnowledgeBaseEntry(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+
 # --- Chaos Engineering Schemas ---
 class ChaosInjectRequest(BaseModel):
     service_name: str
-    failure_type: str # CPU_SPIKE, MEMORY_LEAK, SERVICE_CRASH, TRAFFIC_OVERLOAD, DB_BOTTLENECK, NETWORK_PARTITION
-    intensity: Optional[float] = 1.0 # 0.1 to 2.0
+    failure_type: str
+    intensity: Optional[float] = 1.0
     duration_seconds: Optional[int] = 60
+    simulate_validation_failure: Optional[bool] = False
+
 
 class ChaosInjectResponse(BaseModel):
     status: str
@@ -126,6 +155,31 @@ class ChaosInjectResponse(BaseModel):
     failure_type: str
     message: str
     timestamp: datetime
+
+
+# --- Governance, RCA & Memory Schemas ---
+class ExecutionModeRequest(BaseModel):
+    mode: str = Field(..., description="OBSERVE, ASSISTED, or AUTONOMOUS")
+
+
+class ApprovalDecisionRequest(BaseModel):
+    reason: Optional[str] = ""
+
+
+class CausalDiagnoseRequest(BaseModel):
+    service_name: str
+    telemetry: Dict[str, Any] = Field(default_factory=dict)
+    service_snapshots: Optional[Dict[str, Dict[str, Any]]] = None
+    trace_id: Optional[str] = None
+
+
+class MemorySearchRequest(BaseModel):
+    service_name: str
+    error_signature: str
+    root_cause: Optional[str] = ""
+    telemetry: Optional[Dict[str, Any]] = None
+    top_k: int = 3
+
 
 # --- Cluster Metrics Aggregation ---
 class ClusterOverview(BaseModel):
@@ -137,8 +191,12 @@ class ClusterOverview(BaseModel):
     critical_services: int
     active_incidents: int
     total_pods: int
+    nodes_ready: int = 3
+    nodes_total: int = 3
     avg_cpu_usage: float
     avg_memory_usage: float
     total_requests_per_sec: float
     avg_latency_ms: float
     agent_status: str
+    execution_mode: str = "AUTONOMOUS"
+    pending_approvals: int = 0

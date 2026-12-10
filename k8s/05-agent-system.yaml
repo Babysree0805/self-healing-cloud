@@ -16,22 +16,37 @@ spec:
         app: sre-agent-system
     spec:
       serviceAccountName: sre-agent-controller-sa
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
       containers:
-      - name: sre-agent-engine
-        image: ride-hailing/agent-system:latest
-        command: ["python", "-m", "app.agents.workflow"]
-        envFrom:
-        - configMapRef:
-            name: cloud-platform-config
-        - secretRef:
-            name: cloud-platform-secrets
-        resources:
-          requests:
-            cpu: 300m
-            memory: 512Mi
-          limits:
-            cpu: 1500m
-            memory: 2Gi
+        - name: sre-agent-engine
+          image: ride-hailing/backend:latest
+          command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+          envFrom:
+            - configMapRef:
+                name: cloud-platform-config
+            - secretRef:
+                name: cloud-platform-secrets
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 300m
+              memory: 512Mi
+            limits:
+              cpu: 1500m
+              memory: 2Gi
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -39,24 +54,56 @@ metadata:
   name: sre-agent-controller-sa
   namespace: ride-hailing-system
 ---
+# Least-privilege namespace-scoped Role for HealOps remediation operations
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: healops-namespace-operator
+  namespace: ride-hailing-system
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log", "events", "services", "endpoints"]
+    verbs: ["get", "list", "watch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale", "replicasets"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: healops-namespace-operator-binding
+  namespace: ride-hailing-system
+subjects:
+  - kind: ServiceAccount
+    name: sre-agent-controller-sa
+    namespace: ride-hailing-system
+roleRef:
+  kind: Role
+  name: healops-namespace-operator
+  apiGroup: rbac.authorization.k8s.io
+---
+# Read-only ClusterRole for multi-node health monitoring (never cluster-admin)
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: sre-agent-cluster-role
+  name: healops-node-observer
 rules:
-- apiGroups: ["", "apps", "autoscaling"]
-  resources: ["pods", "pods/log", "deployments", "deployments/scale", "services", "horizontalpodautoscalers", "events"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: sre-agent-role-binding
+  name: healops-node-observer-binding
 subjects:
-- kind: ServiceAccount
-  name: sre-agent-controller-sa
-  namespace: ride-hailing-system
+  - kind: ServiceAccount
+    name: sre-agent-controller-sa
+    namespace: ride-hailing-system
 roleRef:
   kind: ClusterRole
-  name: sre-agent-cluster-role
+  name: healops-node-observer
   apiGroup: rbac.authorization.k8s.io
