@@ -270,14 +270,6 @@ Observed output from `python benchmarks/run_benchmark.py --trials 10 --seed 42` 
 - 
 ---
 
-## 18. Contributors & Attribution
-
-### Original HealOps Research Authors (Collaborative Academic Foundation)
-- **Baby Sree Gangarapu**
-- **Hindupur Raghavender Vardhan**
-- **Yeddula Likitha Reddy**
-- **Chintakunta Sai Jagruth**
-
 ### HealOps 2.0 Architecture & Engineering Upgrade (`healops-2.0`)
 - Stateful LangGraph orchestration (`ObserverAgent`, `DiagnosticAgent`, `PlannerAgent`, `ActionAgent`, `ValidatorAgent`, `EscalationAgent`) with persistent checkpoints, HITL approval interrupts, and auto-rollback/retry loops.
 - Evidence-grounded `CausalRCAEngine`, OpenTelemetry span collector, and multivariate EWMA/Z-score detector.
