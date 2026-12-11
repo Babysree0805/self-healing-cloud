@@ -267,16 +267,10 @@ Observed output from `python benchmarks/run_benchmark.py --trials 10 --seed 42` 
 - Native `pgvector` HNSW SQL similarity queries for million-scale historical incident retrieval.
 - Full Prometheus PromQL & Loki LogQL live HTTP adapter alongside OpenTelemetry Collector gRPC span ingestion.
 - Automated multi-node chaos runner in ephemeral GitHub Actions Kind clusters during CI.
-
+- 
 ---
 
-## 18. Research References
-
-- Gangarapu, B. S., Vardhan, H. R., Reddy, Y. L., & Jagruth, C. S. — *"HealOps: Agentic Fault Diagnosis and Autonomous Recovery for Kubernetes-Based Cloud Infrastructure"*, Department of Computer Science and Engineering (AI), Amrita School of Artificial Intelligence, Coimbatore, India.
-
----
-
-## 19. Contributors & Attribution
+## 18. Contributors & Attribution
 
 ### Original HealOps Research Authors (Collaborative Academic Foundation)
 - **Baby Sree Gangarapu**
